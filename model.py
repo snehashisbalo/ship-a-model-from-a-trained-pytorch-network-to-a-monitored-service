@@ -322,8 +322,64 @@ def quantize_weights(model, bits=8):
 
     return quantized_model, size
 
-# Step 12 - drift_report (not yet solved)
-# TODO: implement
+# Step 12 - drift_report
+import numpy as np
+
+def drift_report(reference, live, names, bins=10, threshold=0.2):
+    psi = {}
+    drifted = []
+
+    reference = np.asarray(reference)
+    live = np.asarray(live)
+
+    for i, name in enumerate(names):
+        ref = reference[:, i]
+        cur = live[:, i]
+
+        unique = np.unique(ref)
+
+        if len(unique) <= bins:
+            ref_counts = np.array([(ref == v).sum() for v in unique])
+            live_counts = np.array([(cur == v).sum() for v in unique])
+
+            # Extra bucket for unseen live values
+            ref_counts = np.append(ref_counts, 0)
+            live_counts = np.append(
+                live_counts,
+                sum(~np.isin(cur, unique))
+            )
+
+        else:
+            edges = np.unique(
+                np.quantile(ref, np.linspace(0, 1, bins + 1))
+            )
+
+            # Assign values to buckets using inner edges
+            ref_idx = np.searchsorted(edges[1:-1], ref, side="right")
+            live_idx = np.searchsorted(edges[1:-1], cur, side="right")
+
+            n_buckets = len(edges) - 1
+
+            ref_counts = np.bincount(ref_idx, minlength=n_buckets)
+            live_counts = np.bincount(live_idx, minlength=n_buckets)
+
+        r = ref_counts / len(ref)
+        l = live_counts / len(cur)
+
+        r = np.clip(r, 1e-6, None)
+        l = np.clip(l, 1e-6, None)
+
+        value = np.sum((l - r) * np.log(l / r))
+
+        psi[name] = round(float(value), 4)
+
+        if value > threshold:
+            drifted.append(name)
+
+    return {
+        "psi": psi,
+        "drifted": drifted
+    }
 
 # Step 13 - shadow_compare (not yet solved)
 # TODO: implement
