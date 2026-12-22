@@ -211,8 +211,28 @@ def save_artifact(model, metadata):
 
     return buffer.getvalue()
 
-# Step 8 - load_artifact (not yet solved)
-# TODO: implement
+# Step 8 - load_artifact
+import io
+import torch
+
+def load_artifact(blob):
+    buffer = io.BytesIO(blob)
+
+    artifact = torch.load(buffer, weights_only=True)
+
+    state_dict = artifact["state_dict"]
+    hidden = artifact["hidden"]
+    metadata = artifact["metadata"]
+
+    mean = state_dict["mean"]
+    std = state_dict["std"]
+
+    model = DeliveryNet(mean, std, hidden)
+    model.load_state_dict(state_dict)
+
+    model.eval()
+
+    return model, metadata
 
 # Step 9 - export_model (not yet solved)
 # TODO: implement
