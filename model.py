@@ -275,8 +275,52 @@ def batch_predict(model, rows, max_batch=32):
 
     return probs, calls
 
-# Step 11 - quantize_weights (not yet solved)
-# TODO: implement
+# Step 11 - quantize_weights
+import copy
+import torch
+from torch import nn
+
+def quantize_weights(model, bits=8):
+    quantized_model = copy.deepcopy(model)
+
+    L = 2 ** (bits - 1) - 1
+
+    float_bytes = 0
+    quantized_bytes = 0
+
+    with torch.no_grad():
+        for layer in quantized_model.modules():
+            if isinstance(layer, nn.Linear):
+                w = layer.weight
+
+                rows, cols = w.shape
+
+                scale = w.abs().amax(dim=1, keepdim=True) / L
+                scale = torch.where(scale == 0, 1.0, scale)
+
+                w.copy_(
+                    torch.clamp(
+                        torch.round(w / scale),
+                        -L,
+                        L
+                    ) * scale
+                )
+
+                float_bytes += w.numel() * 4
+                quantized_bytes += (w.numel() * bits) // 8
+                quantized_bytes += rows * 4
+
+                if layer.bias is not None:
+                    float_bytes += layer.bias.numel() * 4
+                    quantized_bytes += layer.bias.numel() * 4
+
+    size = {
+        "float_bytes": float_bytes,
+        "quantized_bytes": quantized_bytes,
+        "ratio": round(float_bytes / quantized_bytes, 2)
+    }
+
+    return quantized_model, size
 
 # Step 12 - drift_report (not yet solved)
 # TODO: implement
