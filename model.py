@@ -45,8 +45,23 @@ def set_seed(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
 
-# Step 2 - make_loader (not yet solved)
-# TODO: implement
+# Step 2 - make_loader
+import torch
+from torch.utils.data import DataLoader, TensorDataset
+
+
+def make_loader(X, y, batch_size=64, seed=0, shuffle=True):
+    X = torch.tensor(X, dtype=torch.float32)
+    y = torch.tensor(y, dtype=torch.int64)
+    dataset = TensorDataset(X, y)
+    generator = torch.Generator()
+    generator.manual_seed(seed)
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        generator=generator
+    )
 
 # Step 3 - DeliveryNet (not yet solved)
 # TODO: implement
