@@ -87,8 +87,47 @@ class DeliveryNet(nn.Module):
         x = (x - self.mean) / self.std
         return self.layers(x)
 
-# Step 4 - train_model (not yet solved)
-# TODO: implement
+# Step 4 - train_model
+import numpy as np
+import torch
+from torch import nn
+
+
+def train_model(X, y, seed=0, epochs=8, lr=1e-2, batch_size=64, hidden=32):
+    """Seeded training of a DeliveryNet; returns (model, per-epoch mean losses)."""
+    set_seed(seed)
+    X = torch.tensor(X, dtype=torch.float32)
+    mean = X.mean(dim=0)
+    std = X.std(dim=0, correction=0).clamp(min=1e-6)
+    model = DeliveryNet(mean, std, hidden)
+    loader = make_loader(X, y, batch_size, seed)
+
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    criterion = nn.CrossEntropyLoss()
+
+    epoch_losses = []
+    for epoch in range(epochs):
+        total_loss = 0.0
+        total_samples = 0
+
+        model.train()
+
+        for xb, yb in loader:
+            optimizer.zero_grad()
+
+            logits = model(xb)
+            loss = criterion(logits, yb)
+
+            loss.backward()
+            optimizer.step()
+
+            total_loss += loss.item() * len(yb)
+            total_samples += len(yb)
+
+        epoch_losses.append(total_loss / total_samples)
+
+    return model, epoch_losses
 
 # Step 5 - predict_proba (not yet solved)
 # TODO: implement
