@@ -129,8 +129,20 @@ def train_model(X, y, seed=0, epochs=8, lr=1e-2, batch_size=64, hidden=32):
 
     return model, epoch_losses
 
-# Step 5 - predict_proba (not yet solved)
-# TODO: implement
+# Step 5 - predict_proba
+import numpy as np
+import torch
+
+def predict_proba(model, X):
+    model.eval()
+
+    X = torch.tensor(X, dtype=torch.float32)
+
+    with torch.no_grad():
+        logits = model(X)
+        probs = torch.softmax(logits, dim=1)[:, 1]
+
+    return probs.numpy()
 
 # Step 6 - validate_request (not yet solved)
 # TODO: implement
