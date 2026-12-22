@@ -251,8 +251,29 @@ def export_model(model, example_input):
 
     return buffer.getvalue()
 
-# Step 10 - batch_predict (not yet solved)
-# TODO: implement
+# Step 10 - batch_predict
+def batch_predict(model, rows, max_batch=32):
+    if not rows:
+        return [], 0
+
+    model.eval()
+    probs = []
+    calls = 0
+
+    with torch.no_grad():
+        for i in range(0, len(rows), max_batch):
+            batch = torch.tensor(
+                rows[i:i + max_batch],
+                dtype=torch.float32
+            )
+
+            logits = model(batch)
+            p = torch.softmax(logits, dim=1)[:, 1]
+
+            probs.extend(p.tolist())
+            calls += 1
+
+    return probs, calls
 
 # Step 11 - quantize_weights (not yet solved)
 # TODO: implement
