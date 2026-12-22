@@ -195,8 +195,21 @@ def validate_request(payload):
     row = [values[field] for field in order]
     return row, []
 
-# Step 7 - save_artifact (not yet solved)
-# TODO: implement
+# Step 7 - save_artifact
+import io
+import torch
+
+def save_artifact(model, metadata):
+    buffer = io.BytesIO()
+    artifact = {
+        "state_dict": model.state_dict(),
+        "hidden": model.layers[0].out_features,
+        "metadata": dict(metadata)
+    }
+
+    torch.save(artifact, buffer)
+
+    return buffer.getvalue()
 
 # Step 8 - load_artifact (not yet solved)
 # TODO: implement
