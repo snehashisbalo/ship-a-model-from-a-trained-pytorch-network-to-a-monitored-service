@@ -144,8 +144,56 @@ def predict_proba(model, X):
 
     return probs.numpy()
 
-# Step 6 - validate_request (not yet solved)
-# TODO: implement
+# Step 6 - validate_request
+def validate_request(payload):
+    fields = {
+        "distance_km": (0, 100, False),
+        "driver_rating": (1, 5, False),
+        "traffic_index": (0, 2, False),
+        "items": (1, 50, True),
+        "hour": (0, 23, True),
+        "rain": (0, 1, True)
+    }
+
+    order = [
+        "distance_km", "items", "hour",
+        "driver_rating", "traffic_index", "rain"
+    ]
+
+    errors = []
+    values = {}
+
+    for field in order:
+        if field not in payload or payload[field] is None:
+            errors.append(f"missing: {field}")
+            continue
+
+        value = payload[field]
+
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            errors.append(f"not a number: {field}")
+            continue
+
+        low, high, whole = fields[field]
+
+        if whole and not value.is_integer() if isinstance(value, float) else False:
+            errors.append(f"not a whole number: {field}")
+            continue
+
+        if not low <= value <= high:
+            errors.append(f"out of range: {field}")
+            continue
+
+        values[field] = float(value)
+
+    for field in sorted(set(payload) - set(fields)):
+        errors.append(f"unknown field: {field}")
+
+    if errors:
+        return None, errors
+
+    row = [values[field] for field in order]
+    return row, []
 
 # Step 7 - save_artifact (not yet solved)
 # TODO: implement
